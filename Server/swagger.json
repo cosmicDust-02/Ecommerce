@@ -1,0 +1,970 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Social Media Web App API",
+    "description": "Complete API documentation for Social Media Web App MERN Stack. This API provides endpoints for user authentication, profile management, posts, and social features like following/unfollowing users.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "API Support"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5000",
+      "description": "Development Server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT token obtained from login/register endpoint. Use format: Bearer {token}"
+      }
+    },
+    "schemas": {
+      "User": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "description": "MongoDB user ID"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "User email address (unique)"
+          },
+          "firstname": {
+            "type": "string",
+            "description": "User's first name"
+          },
+          "lastname": {
+            "type": "string",
+            "description": "User's last name"
+          },
+          "isAdmin": {
+            "type": "boolean",
+            "default": false,
+            "description": "Admin status"
+          },
+          "profilePicture": {
+            "type": "string",
+            "description": "URL to user profile picture"
+          },
+          "coverPicture": {
+            "type": "string",
+            "description": "URL to user cover picture"
+          },
+          "about": {
+            "type": "string",
+            "description": "User bio/about section"
+          },
+          "livesin": {
+            "type": "string",
+            "description": "City where user lives"
+          },
+          "worksAt": {
+            "type": "string",
+            "description": "Company/Organization user works at"
+          },
+          "country": {
+            "type": "string",
+            "description": "User's country"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": ["single", "married", "divorced"],
+            "description": "Relationship status"
+          },
+          "followers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Array of user IDs who follow this user"
+          },
+          "following": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Array of user IDs this user is following"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Account creation timestamp"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last update timestamp"
+          }
+        },
+        "required": ["email", "firstname", "lastname"]
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "token": {
+            "type": "string",
+            "description": "JWT authentication token"
+          }
+        }
+      },
+      "Post": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "description": "MongoDB post ID"
+          },
+          "userId": {
+            "type": "string",
+            "description": "ID of user who created the post"
+          },
+          "desc": {
+            "type": "string",
+            "description": "Post description/content"
+          },
+          "likes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Array of user IDs who liked the post"
+          },
+          "image": {
+            "type": "string",
+            "description": "URL to post image"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Post creation timestamp"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last update timestamp"
+          }
+        },
+        "required": ["userId"]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Error message"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Register a new user",
+        "description": "Create a new user account with email and password. Password will be hashed using bcrypt.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "user@gmail.com",
+                    "description": "Unique email address"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "example": "securePassword123",
+                    "description": "User password (will be hashed)"
+                  },
+                  "confirmpass": {
+                    "type": "string",
+                    "format": "password",
+                    "example": "securePassword123",
+                    "description": "Confirm password (validation only on frontend)"
+                  },
+                  "firstname": {
+                    "type": "string",
+                    "example": "John",
+                    "description": "User's first name"
+                  },
+                  "lastname": {
+                    "type": "string",
+                    "example": "Doe",
+                    "description": "User's last name"
+                  }
+                },
+                "required": ["email", "password", "firstname", "lastname"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User registered successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                },
+                "example": {
+                  "user": {
+                    "_id": "69e540f6746a613601345016f",
+                    "email": "user@gmail.com",
+                    "firstname": "John",
+                    "lastname": "Doe",
+                    "isAdmin": false,
+                    "followers": [],
+                    "following": [],
+                    "createdAt": "2025-04-20T10:30:00Z"
+                  },
+                  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing fields or user already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "message": "Please provide all required fields: email, password, firstname, lastname"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Login user",
+        "description": "Authenticate user with email and password. Returns JWT token for subsequent requests.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "user@gmail.com"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "example": "securePassword123"
+                  }
+                },
+                "required": ["email", "password"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid email or password"
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/user": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Get all users",
+        "description": "Retrieve list of all users (passwords excluded)",
+        "responses": {
+          "200": {
+            "description": "List of all users",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/User"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/user/{id}": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Get user by ID",
+        "description": "Retrieve a specific user's profile information",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "MongoDB user ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      },
+      "put": {
+        "tags": ["User"],
+        "summary": "Update user profile",
+        "description": "Update user information (requires authentication). User can only update their own profile.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "_id": {
+                    "type": "string",
+                    "description": "User ID (must match path id)"
+                  },
+                  "firstname": {
+                    "type": "string"
+                  },
+                  "lastname": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "description": "New password (will be hashed if provided)"
+                  },
+                  "profilePicture": {
+                    "type": "string"
+                  },
+                  "coverPicture": {
+                    "type": "string"
+                  },
+                  "about": {
+                    "type": "string"
+                  },
+                  "livesin": {
+                    "type": "string"
+                  },
+                  "worksAt": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": "string"
+                  },
+                  "relationship": {
+                    "type": "string"
+                  }
+                },
+                "required": ["_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    },
+                    "token": {
+                      "type": "string",
+                      "description": "Updated JWT token"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied - can only update own profile"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["User"],
+        "summary": "Delete user account",
+        "description": "Delete a user (requires authentication). User can only delete their own account or admin can delete any account.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "_id": {
+                    "type": "string",
+                    "description": "Current user ID"
+                  },
+                  "currentUserAdminStatus": {
+                    "type": "boolean",
+                    "description": "Admin status of current user"
+                  }
+                },
+                "required": ["_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User deleted successfully"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/user/{id}/follow": {
+      "put": {
+        "tags": ["User"],
+        "summary": "Follow a user",
+        "description": "Follow another user (requires authentication). You cannot follow yourself.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID of user to follow"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "_id": {
+                    "type": "string",
+                    "description": "Current user ID"
+                  }
+                },
+                "required": ["_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User followed successfully",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "User Followed!"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cannot follow yourself or already following user",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Action forbidden or User is Already followed by you"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/user/{id}/unfollow": {
+      "put": {
+        "tags": ["User"],
+        "summary": "Unfollow a user",
+        "description": "Unfollow another user (requires authentication). You cannot unfollow yourself.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID of user to unfollow"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "_id": {
+                    "type": "string",
+                    "description": "Current user ID"
+                  }
+                },
+                "required": ["_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User unfollowed successfully",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "User Unfollowed!"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cannot unfollow yourself or not following user",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Action forbidden or User is not followed by you"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/post": {
+      "post": {
+        "tags": ["Post"],
+        "summary": "Create a new post",
+        "description": "Create a new post with description and optional image",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string",
+                    "description": "ID of user creating the post"
+                  },
+                  "desc": {
+                    "type": "string",
+                    "example": "This is my first post!",
+                    "description": "Post content/description"
+                  },
+                  "image": {
+                    "type": "string",
+                    "description": "URL to post image (optional)"
+                  }
+                },
+                "required": ["userId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Post created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Post"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/post/{id}": {
+      "get": {
+        "tags": ["Post"],
+        "summary": "Get post by ID",
+        "description": "Retrieve a specific post by its ID",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "MongoDB post ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Post found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Post"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      },
+      "put": {
+        "tags": ["Post"],
+        "summary": "Update a post",
+        "description": "Update an existing post (user can only update their own posts)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string",
+                    "description": "Current user ID (must match post owner)"
+                  },
+                  "desc": {
+                    "type": "string",
+                    "description": "Updated post description"
+                  },
+                  "image": {
+                    "type": "string",
+                    "description": "Updated image URL"
+                  }
+                },
+                "required": ["userId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Post updated successfully",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Post Updated Successfully!"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Action forbidden - not post owner"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Post"],
+        "summary": "Delete a post",
+        "description": "Delete a post (user can only delete their own posts)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string",
+                    "description": "Current user ID (must match post owner)"
+                  }
+                },
+                "required": ["userId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Post deleted successfully",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Post deleted Successfully!"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Action forbidden - not post owner"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/post/{id}/like_dislike": {
+      "put": {
+        "tags": ["Post"],
+        "summary": "Like or unlike a post",
+        "description": "Toggle like status on a post. If already liked, removes like. If not liked, adds like.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Post ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string",
+                    "description": "Current user ID"
+                  }
+                },
+                "required": ["userId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Like action successful",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Post liked."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/post/{id}/timeline": {
+      "get": {
+        "tags": ["Post"],
+        "summary": "Get user timeline",
+        "description": "Get all posts from user and users they follow, sorted by newest first",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "User ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Timeline posts retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Post"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/upload": {
+      "post": {
+        "tags": ["Upload"],
+        "summary": "Upload file",
+        "description": "Upload image or video file to server",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "File to upload"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Name for the file"
+                  }
+                },
+                "required": ["file", "name"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "File uploaded successfully",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "File Upload Successfully"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    }
+  }
+}

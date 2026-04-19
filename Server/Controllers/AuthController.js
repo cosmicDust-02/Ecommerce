@@ -6,14 +6,27 @@ import jwt from 'jsonwebtoken';
 // register new users
 export const registerUser = async (req, res) => {
 
-    const { email, password } = req.body;
+    console.log("Register endpoint hit - Body received:", req.body);
+
+    const { email, password, confirmpass, firstname, lastname, ...userData } = req.body;
+
+    // Validate required fields
+    if (!email || !password || !firstname || !lastname) {
+        console.log("Validation failed - Missing fields:", { email, password, firstname, lastname });
+        return res.status(400).json({ message: "Please provide all required fields: email, password, firstname, lastname" });
+    }
 
     const salt = await bcrypt.genSalt(10);
     let pass = password.toString();
     const hashedPass = await bcrypt.hash(pass, parseInt(salt));
-    req.body.password = hashedPass;
 
-    const newUser = new UserModel(req.body);
+    const newUser = new UserModel({
+        ...userData,
+        email,
+        firstname,
+        lastname,
+        password: hashedPass
+    });
 
 
     try {
@@ -26,10 +39,11 @@ export const registerUser = async (req, res) => {
 
         const user = await newUser.save();
 
-        const token = jwt.sign({ email: user.email, id: user._id }, process.env.JWT_KEY);
+        const token = jwt.sign({ email: user.email, id: user._id }, process.env.JWT_SECRET);
 
         res.status(200).json({ user, token });
     } catch (error) {
+        console.log("Register error:", error);
         res.status(500).json({ message: error.message });
     }
 }
@@ -49,7 +63,7 @@ export const loginUser = async (req, res) => {
             if (!validity) {
                 res.status(400).json("Soory, Please enter the correct email or password!");
             } else {
-                const token = jwt.sign({ email: user.email, id: user._id }, process.env.JWT_KEY);
+                const token = jwt.sign({ email: user.email, id: user._id }, process.env.JWT_SECRET);
                 res.status(200).json({ user, token });
             }
         } else {

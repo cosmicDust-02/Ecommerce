@@ -1,0 +1,530 @@
+{
+  "testSuite": {
+    "name": "Social Media API - Expected Failure Test Cases",
+    "baseUrl": "http://localhost:5000",
+    "totalTestCases": 36,
+    "categories": {
+      "authentication": {
+        "register": [
+          {
+            "id": "AUTH_REG_001",
+            "endpoint": "POST /auth/register",
+            "testName": "Duplicate Email Registration",
+            "shouldFail": true,
+            "expectedStatusCode": 400,
+            "description": "Attempt to register with email that already exists",
+            "request": {
+              "email": "existing@gmail.com",
+              "password": "password123",
+              "firstname": "John",
+              "lastname": "Doe"
+            },
+            "expectedResponse": {
+              "message": "This User already exists!"
+            },
+            "reason": "Email has unique constraint in MongoDB"
+          },
+          {
+            "id": "AUTH_REG_002",
+            "endpoint": "POST /auth/register",
+            "testName": "Missing Required Fields",
+            "shouldFail": true,
+            "expectedStatusCode": 400,
+            "description": "Register without firstname and lastname",
+            "request": {
+              "email": "user@gmail.com",
+              "password": "password123"
+            },
+            "expectedResponse": {
+              "message": "Please provide all required fields: email, password, firstname, lastname"
+            },
+            "reason": "Backend validates all 4 fields required"
+          },
+          {
+            "id": "AUTH_REG_003",
+            "endpoint": "POST /auth/register",
+            "testName": "Empty Password Field",
+            "shouldFail": true,
+            "expectedStatusCode": 400,
+            "description": "Register with empty password",
+            "request": {
+              "email": "user@gmail.com",
+              "password": "",
+              "firstname": "John",
+              "lastname": "Doe"
+            },
+            "expectedResponse": {
+              "message": "Please provide all required fields: email, password, firstname, lastname"
+            },
+            "reason": "Password field must have value"
+          }
+        ],
+        "login": [
+          {
+            "id": "AUTH_LOG_001",
+            "endpoint": "POST /auth/login",
+            "testName": "Non-existent User Login",
+            "shouldFail": true,
+            "expectedStatusCode": 404,
+            "description": "Login with email that doesn't exist",
+            "request": {
+              "email": "nonexistent@gmail.com",
+              "password": "password123"
+            },
+            "expectedResponse": "Sorry, Please enter the correct email or password!",
+            "reason": "UserModel.findOne() returns null for non-existent email"
+          },
+          {
+            "id": "AUTH_LOG_002",
+            "endpoint": "POST /auth/login",
+            "testName": "Incorrect Password",
+            "shouldFail": true,
+            "expectedStatusCode": 400,
+            "description": "Login with wrong password",
+            "request": {
+              "email": "user@gmail.com",
+              "password": "wrongpassword"
+            },
+            "expectedResponse": "Sorry, Please enter the correct email or password!",
+            "reason": "bcrypt.compare() returns false for mismatched password"
+          },
+          {
+            "id": "AUTH_LOG_003",
+            "endpoint": "POST /auth/login",
+            "testName": "Missing Email Field",
+            "shouldFail": true,
+            "expectedStatusCode": 500,
+            "description": "Login without email field",
+            "request": {
+              "password": "password123"
+            },
+            "expectedError": "Cannot read property 'email' of undefined",
+            "reason": "No null check when destructuring email from req.body"
+          }
+        ]
+      },
+      "userManagement": {
+        "get": [
+          {
+            "id": "USER_GET_001",
+            "endpoint": "GET /user/{id}",
+            "testName": "Invalid ObjectId Format",
+            "shouldFail": true,
+            "expectedStatusCode": 500,
+            "description": "Get user with invalid MongoDB ObjectId",
+            "pathParam": "invalidid123",
+            "expectedError": "Cast to ObjectId failed",
+            "reason": "MongoDB cannot cast invalid ObjectId format"
+          },
+          {
+            "id": "USER_GET_002",
+            "endpoint": "GET /user/{id}",
+            "testName": "Non-existent User",
+            "shouldFail": true,
+            "expectedStatusCode": 404,
+            "description": "Get user that doesn't exist",
+            "pathParam": "507f1f77bcf86cd799439011",
+            "expectedResponse": "Please, Try again it is invaild user!",
+            "reason": "findById() returns null for non-existent ID"
+          }
+        ],
+        "update": [
+          {
+            "id": "USER_PUT_001",
+            "endpoint": "PUT /user/{id}",
+            "testName": "Missing JWT Token",
+            "shouldFail": true,
+            "expectedStatusCode": 500,
+            "requiresAuth": true,
+            "description": "Update user without authorization header",
+            "pathParam": "user_id_123",
+            "request": {
+              "_id": "user_id_123",
+              "firstname": "John"
+            },
+            "expectedError": "Cannot read property 'split' of undefined",
+            "reason": "authMiddleWare doesn't check if authorization header exists"
+          },
+          {
+            "id": "USER_PUT_002",
+            "endpoint": "PUT /user/{id}",
+            "testName": "ID Mismatch - Unauthorized Update",
+            "shouldFail": true,
+            "expectedStatusCode": 403,
+            "requiresAuth": true,
+            "description": "Try to update another user's profile",
+            "pathParam": "user_id_123",
+            "request": {
+              "_id": "different_user_id_456",
+              "firstname": "Hacker"
+            },
+            "expectedResponse": "Access Denied! You can only update your own profile",
+            "reason": "Code checks if path id matches body _id"
+          },
+          {
+            "id": "USER_PUT_003",
+            "endpoint": "PUT /user/{id}",
+            "testName": "Invalid ObjectId in Path",
+            "shouldFail": true,
+            "expectedStatusCode": 500,
+            "requiresAuth": true,
+            "description": "Update with invalid user ID format",
+            "pathParam": "invalidid",
+            "request": {
+              "_id": "invalidid",
+              "firstname": "John"
+            },
+            "expectedError": "Cast to ObjectId failed",
+            "reason": "MongoDB casting error on invalid ID"
+          }
+        ],
+        "delete": [
+          {
+            "id": "USER_DEL_001",
+            "endpoint": "DELETE /user/{id}",
+            "testName": "Unauthorized User Deletion",
+            "shouldFail": true,
+            "expectedStatusCode": 403,
+            "requiresAuth": true,
+            "description": "Try to delete another user's account",
+            "pathParam": "user_id_123",
+            "request": {
+              "_id": "different_user_id_456",
+              "currentUserAdminStatus": false
+            },
+            "expectedResponse": "Access Denied! You can only update your own profile",
+            "reason": "Only account owner or admin can delete"
+          },
+          {
+            "id": "USER_DEL_002",
+            "endpoint": "DELETE /user/{id}",
+            "testName": "Delete Non-existent User",
+            "shouldFail": false,
+            "expectedStatusCode": 200,
+            "requiresAuth": true,
+            "description": "Delete user ID that doesn't exist",
+            "pathParam": "507f1f77bcf86cd799439011",
+            "request": {
+              "_id": "507f1f77bcf86cd799439011",
+              "currentUserAdminStatus": false
+            },
+            "expectedResponse": "User deleted successfully",
+            "reason": "findByIdAndDelete() doesn't error on missing user - SILENT FAILURE"
+          }
+        ],
+        "follow": [
+          {
+            "id": "USER_FOL_001",
+            "endpoint": "PUT /user/{id}/follow",
+            "testName": "Follow Yourself",
+            "shouldFail": true,
+            "expectedStatusCode": 403,
+            "requiresAuth": true,
+            "description": "Attempt to follow your own account",
+            "pathParam": "user_id_123",
+            "request": {
+              "_id": "user_id_123"
+            },
+            "expectedResponse": "Action forbidden",
+            "reason": "Code explicitly prevents self-following"
+          },
+          {
+            "id": "USER_FOL_002",
+            "endpoint": "PUT /user/{id}/follow",
+            "testName": "Already Following User",
+            "shouldFail": true,
+            "expectedStatusCode": 403,
+            "requiresAuth": true,
+            "description": "Follow user you already follow",
+            "pathParam": "user_id_456",
+            "request": {
+              "_id": "user_id_123"
+            },
+            "expectedResponse": "User is Already followed by you",
+            "reason": "followers array already contains user ID"
+          },
+          {
+            "id": "USER_FOL_003",
+            "endpoint": "PUT /user/{id}/follow",
+            "testName": "Follow Non-existent User",
+            "shouldFail": true,
+            "expectedStatusCode": 500,
+            "requiresAuth": true,
+            "description": "Follow user ID that doesn't exist",
+            "pathParam": "nonexistent_user_id",
+            "request": {
+              "_id": "user_id_123"
+            },
+            "expectedError": "Cannot read property 'followers' of null",
+            "reason": "No null check after findById()"
+          }
+        ],
+        "unfollow": [
+          {
+            "id": "USER_UNF_001",
+            "endpoint": "PUT /user/{id}/unfollow",
+            "testName": "Unfollow Yourself",
+            "shouldFail": true,
+            "expectedStatusCode": 403,
+            "requiresAuth": true,
+            "description": "Attempt to unfollow your own account",
+            "pathParam": "user_id_123",
+            "request": {
+              "_id": "user_id_123"
+            },
+            "expectedResponse": "Action forbidden",
+            "reason": "Code prevents self-unfollowing"
+          },
+          {
+            "id": "USER_UNF_002",
+            "endpoint": "PUT /user/{id}/unfollow",
+            "testName": "Unfollow User You Don't Follow",
+            "shouldFail": true,
+            "expectedStatusCode": 403,
+            "requiresAuth": true,
+            "description": "Unfollow user you are not following",
+            "pathParam": "user_id_456",
+            "request": {
+              "_id": "user_id_123"
+            },
+            "expectedResponse": "User is not followed by you",
+            "reason": "followers array doesn't contain user ID"
+          },
+          {
+            "id": "USER_UNF_003",
+            "endpoint": "PUT /user/{id}/unfollow",
+            "testName": "Unfollow Non-existent User",
+            "shouldFail": true,
+            "expectedStatusCode": 500,
+            "requiresAuth": true,
+            "description": "Unfollow user that doesn't exist",
+            "pathParam": "nonexistent_user_id",
+            "request": {
+              "_id": "user_id_123"
+            },
+            "expectedError": "Cannot read property 'followers' of null",
+            "reason": "No null check after findById()"
+          }
+        ]
+      },
+      "posts": {
+        "create": [
+          {
+            "id": "POST_CRE_001",
+            "endpoint": "POST /post",
+            "testName": "Missing UserId",
+            "shouldFail": true,
+            "expectedStatusCode": 500,
+            "description": "Create post without userId",
+            "request": {
+              "desc": "My post content"
+            },
+            "expectedError": "User validation failed",
+            "reason": "userId is required field in post schema"
+          },
+          {
+            "id": "POST_CRE_002",
+            "endpoint": "POST /post",
+            "testName": "Invalid UserId (Orphaned Post)",
+            "shouldFail": false,
+            "expectedStatusCode": 200,
+            "description": "Create post with userId that doesn't exist",
+            "request": {
+              "userId": "nonexistent_user_id",
+              "desc": "My post"
+            },
+            "expectedResponse": {
+              "_id": "new_post_id",
+              "userId": "nonexistent_user_id"
+            },
+            "reason": "No userId validation - creates orphaned post"
+          }
+        ],
+        "get": [
+          {
+            "id": "POST_GET_001",
+            "endpoint": "GET /post/{id}",
+            "testName": "Invalid Post ID Format",
+            "shouldFail": true,
+            "expectedStatusCode": 500,
+            "description": "Get post with invalid ObjectId",
+            "pathParam": "invalidid",
+            "expectedError": "Cast to ObjectId failed",
+            "reason": "MongoDB casting error"
+          },
+          {
+            "id": "POST_GET_002",
+            "endpoint": "GET /post/{id}",
+            "testName": "Non-existent Post",
+            "shouldFail": true,
+            "expectedStatusCode": 200,
+            "description": "Get post that doesn't exist",
+            "pathParam": "507f1f77bcf86cd799439011",
+            "expectedResponse": null,
+            "reason": "Returns null instead of 404 - SILENT FAILURE"
+          }
+        ],
+        "update": [
+          {
+            "id": "POST_UPD_001",
+            "endpoint": "PUT /post/{id}",
+            "testName": "Not Post Owner",
+            "shouldFail": true,
+            "expectedStatusCode": 403,
+            "description": "Update post created by another user",
+            "pathParam": "post_id_123",
+            "request": {
+              "userId": "different_user_id",
+              "desc": "Updated content"
+            },
+            "expectedResponse": "Action forbidden",
+            "reason": "Only post owner can update"
+          },
+          {
+            "id": "POST_UPD_002",
+            "endpoint": "PUT /post/{id}",
+            "testName": "Non-existent Post Update",
+            "shouldFail": true,
+            "expectedStatusCode": 500,
+            "description": "Update post that doesn't exist",
+            "pathParam": "nonexistent_post_id",
+            "request": {
+              "userId": "user_id_123",
+              "desc": "Updated"
+            },
+            "expectedError": "Cannot read property 'userId' of null",
+            "reason": "No null check after findById()"
+          }
+        ],
+        "delete": [
+          {
+            "id": "POST_DEL_001",
+            "endpoint": "DELETE /post/{id}",
+            "testName": "Not Post Owner",
+            "shouldFail": true,
+            "expectedStatusCode": 403,
+            "description": "Delete post created by another user",
+            "pathParam": "post_id_123",
+            "request": {
+              "userId": "different_user_id"
+            },
+            "expectedResponse": "Action forbidden",
+            "reason": "Only post owner can delete"
+          },
+          {
+            "id": "POST_DEL_002",
+            "endpoint": "DELETE /post/{id}",
+            "testName": "Non-existent Post Delete",
+            "shouldFail": true,
+            "expectedStatusCode": 500,
+            "description": "Delete post that doesn't exist",
+            "pathParam": "nonexistent_post_id",
+            "request": {
+              "userId": "user_id_123"
+            },
+            "expectedError": "Cannot read property 'userId' of null",
+            "reason": "No null check after findById()"
+          }
+        ],
+        "likeDis": [
+          {
+            "id": "POST_LIKE_001",
+            "endpoint": "PUT /post/{id}/like_dislike",
+            "testName": "Like Non-existent Post",
+            "shouldFail": true,
+            "expectedStatusCode": 500,
+            "description": "Like post that doesn't exist",
+            "pathParam": "nonexistent_post_id",
+            "request": {
+              "userId": "user_id_123"
+            },
+            "expectedError": "Cannot read property 'likes' of null",
+            "reason": "No null check after findById()"
+          },
+          {
+            "id": "POST_LIKE_002",
+            "endpoint": "PUT /post/{id}/like_dislike",
+            "testName": "Like Invalid Post ID",
+            "shouldFail": true,
+            "expectedStatusCode": 500,
+            "description": "Like post with invalid ObjectId",
+            "pathParam": "invalidid",
+            "request": {
+              "userId": "user_id_123"
+            },
+            "expectedError": "Cast to ObjectId failed",
+            "reason": "MongoDB casting error"
+          }
+        ],
+        "timeline": [
+          {
+            "id": "POST_TL_001",
+            "endpoint": "GET /post/{id}/timeline",
+            "testName": "Invalid User ID",
+            "shouldFail": true,
+            "expectedStatusCode": 500,
+            "description": "Get timeline with invalid user ObjectId",
+            "pathParam": "invalidid",
+            "expectedError": "Invalid ObjectId",
+            "reason": "mongoose.Types.ObjectId() throws on invalid format"
+          },
+          {
+            "id": "POST_TL_002",
+            "endpoint": "GET /post/{id}/timeline",
+            "testName": "Non-existent User Timeline",
+            "shouldFail": false,
+            "expectedStatusCode": 200,
+            "description": "Get timeline for user that doesn't exist",
+            "pathParam": "507f1f77bcf86cd799439011",
+            "expectedResponse": [],
+            "reason": "Returns empty array instead of 404 - SILENT FAILURE"
+          }
+        ]
+      },
+      "upload": {
+        "file": [
+          {
+            "id": "UPL_001",
+            "endpoint": "POST /upload",
+            "testName": "No File Provided",
+            "shouldFail": true,
+            "expectedStatusCode": 500,
+            "description": "Upload endpoint without file field",
+            "request": {
+              "name": "profile_pic"
+            },
+            "expectedError": "file is required",
+            "reason": "Multer middleware requires file field"
+          },
+          {
+            "id": "UPL_002",
+            "endpoint": "POST /upload",
+            "testName": "No Filename Provided",
+            "shouldFail": false,
+            "expectedStatusCode": 200,
+            "description": "Upload file without providing name",
+            "request": {
+              "file": "binary_data"
+            },
+            "expectedResponse": "File Upload Successfully",
+            "reason": "No validation for name field - SILENT FAILURE"
+          },
+          {
+            "id": "UPL_003",
+            "endpoint": "POST /upload",
+            "testName": "Upload Directory Missing",
+            "shouldFail": true,
+            "expectedStatusCode": 500,
+            "description": "Upload when public/images directory doesn't exist",
+            "request": {
+              "file": "binary_data",
+              "name": "image.jpg"
+            },
+            "expectedError": "ENOENT: no such file or directory",
+            "reason": "Multer destination must exist, no auto-creation"
+          }
+        ]
+      }
+    }
+  }
+}
